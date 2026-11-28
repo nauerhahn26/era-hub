@@ -36,7 +36,7 @@ Worktrees: `era-hub--wt-volume-floor` + `era-gaze--wt-volume-floor`
       persistence and the status reply pass under Mono; the real `/volcap`
       endpoint on a scratch port answers GET, POST with/without `deviceMin`
       and 400 for every bad `deviceMin` and for `deviceMin` alone.
-- [x] T7 Full gate with `ERA_WT_SUFFIX`, detached + `gate-wait.sh`.
+- [x] T7 Full gate with `ERA_WT_SUFFIX`, detached + `gate-wait.sh`: 211 passed, 0 failed.
 - [ ] T8 (overseer) Windows regression on the QA VM or a device's own csc,
       ideally with `-RequireSpeaker`; land era-gaze then era-hub; release.
 
@@ -50,7 +50,9 @@ Worktrees: `era-hub--wt-volume-floor` + `era-gaze--wt-volume-floor`
   engine with WinForms and the JSON serializer, and runs `HttpListener`: the
   `/volcap` contract was exercised for real on this host. CoreAudio is the one
   thing it cannot stand in for; that leg stays Windows-only.
-- The gate's recorded pid is the gate only when the environment is exported
-  before `setsid nohup`; a `VAR=x setsid nohup ... &` inside a compound command
-  records the wrapper shell, and `gate-wait.sh` says "not an era-gate".
+- `cd … && setsid nohup bash tools/era-gate.sh … & echo $!` backgrounds the
+  whole `&&` chain, so `$!` is a wrapper subshell and `gate-wait.sh` says "not
+  an era-gate"; run `cd` as its own statement (or read the child with
+  `pgrep -P`) before recording the pid.
+- Full gate: 211 passed, 0 failed (run 2026-11-28T19-56-24Z, hub tree bc8e529).
 - Open: the live CoreAudio leg has not run anywhere yet (T8).
