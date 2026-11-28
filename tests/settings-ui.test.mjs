@@ -2061,6 +2061,58 @@ test("device volume can rise above 45, decrease, switch Off, and retain its mode
   } finally { await ctx.close(); }
 });
 
+test("device volume minimum: shown at 6, saved with the cap, survives reopening, 0 turns it off", async () => {
+  let device = { enabled: false, cap: 45, min: 6 };
+  const writes = [];
+  const { ctx, page } = await settingsPage(null, { fragment: "sound", volumeRoute: async route => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      device = { enabled: body.deviceEnabled, cap: body.deviceCap, min: body.deviceMin ?? device.min };
+    }
+    await route.fulfill({ status: 200, contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type" },
+      body: JSON.stringify({ device }) });
+  } });
+  try {
+    await page.waitForSelector("#deviceVolumeMin", { state: "visible" });
+    assert.equal(await page.inputValue("#deviceVolumeMin"), "6");
+    assert.equal(await page.isEnabled("#deviceVolumeMin"), true);
+    assert.match(await page.textContent("#settings-volume"), /Minimum speaker volume/);
+    await page.fill("#deviceVolumeMin", "10");
+    await page.click("#deviceVolumeSave");
+    await page.waitForFunction(() => /Minimum 10%/.test(document.getElementById("deviceVolumeStatus").textContent));
+    assert.deepEqual(writes.at(-1), { deviceEnabled: false, deviceCap: 45, deviceMin: 10 });
+    await page.reload({ waitUntil: "load" });
+    await page.waitForFunction(() => document.getElementById("deviceVolumeMin").value === "10");
+    await page.fill("#deviceVolumeMin", "0");
+    await page.click("#deviceVolumeOn");
+    await page.waitForFunction(() => /On: maximum 45%, no minimum/.test(document.getElementById("deviceVolumeStatus").textContent));
+    assert.deepEqual(writes.at(-1), { deviceEnabled: true, deviceCap: 45, deviceMin: 0 });
+  } finally { await ctx.close(); }
+});
+
+test("an engine that predates the minimum shows it disabled and never sends it", async () => {
+  const writes = [];
+  const { ctx, page } = await settingsPage(null, { fragment: "sound", volumeRoute: async route => {
+    if (route.request().method() === "POST") writes.push(route.request().postDataJSON());
+    const body = writes.at(-1);
+    await route.fulfill({ status: 200, contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type" },
+      body: JSON.stringify({ device: body ? { enabled: body.deviceEnabled, cap: body.deviceCap } : { enabled: true, cap: 45 } }) });
+  } });
+  try {
+    await page.waitForSelector("#deviceVolumeControls", { state: "visible" });
+    assert.equal(await page.isDisabled("#deviceVolumeMin"), true);
+    assert.match(await page.textContent("#deviceVolumeMinStatus"), /Update or restart ERAgaze on this device to set a minimum volume/);
+    await page.fill("#deviceVolumeCap", "60");
+    await page.click("#deviceVolumeSave");
+    await page.waitForFunction(() => /On: maximum 60%/.test(document.getElementById("deviceVolumeStatus").textContent));
+    assert.deepEqual(writes.at(-1), { deviceEnabled: true, deviceCap: 60 });
+    assert.equal(await page.isDisabled("#deviceVolumeMin"), true);
+  } finally { await ctx.close(); }
+});
+
 // ---- Connections → Buttons (button press to ask, plan T5.4) ----
 //
 // The device button listener's state, read from /status.buttons every 5 s

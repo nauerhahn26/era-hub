@@ -100,6 +100,9 @@ test('settings search finds named controls and never searches private input valu
     await results.first().click(); await current(page,'sound');
     await page.getByRole('searchbox',{name:'Search settings'}).fill('private-sample-needle');
     assert.equal(await page.locator('#settingsSearchResults a').count(),0);
+    await page.getByRole('searchbox',{name:'Search settings'}).fill('mute');
+    assert.match(await page.locator('#settingsSearchResults a').first().textContent(), /Minimum volume for this device/);
+    await page.locator('#settingsSearchResults a').first().click(); await current(page,'sound');
     await page.getByRole('searchbox',{name:'Search settings'}).fill('weather');
     await page.locator('#settingsSearchResults a').first().click(); await current(page,'clothing');
     await page.getByRole('searchbox',{name:'Search settings'}).fill('flic');
