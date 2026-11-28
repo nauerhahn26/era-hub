@@ -194,6 +194,7 @@
     ['gaze','settings-pause','Pause eye gaze','Temporary pause, testing, running'],
     ['sound','voice','Speaking voice','Speech, narration, talking voice'],
     ['sound','settings-volume','Volume cap for this device','Speaker, audio, volume, loudness, limit'],
+    ['sound','settings-volume','Minimum volume for this device','Speaker, volume, mute, quiet, silent, minimum, floor'],
     ['sound','settings-music','Music volume cap','Songs, music, volume, loudness'],
     ['apps','settings-apps','Apps on this computer','Apps, shortcuts, hide, install'],
     ['apps','exit','Where the door goes','Exit, door, home, talker'],

@@ -375,6 +375,19 @@ limit afterward. Older Settings clients keep their existing endpoint fields.
 The new control requires an updated local engine and verifies its reply before
 reporting success. Windows regression: `era-gaze/tests/volume-cap-regression.ps1`.
 
+The same card has a minimum speaker volume (engine 2.8, 2026-11-28; design
+`docs/specs/2026-11-28-volume-floor-design.md`): a whole percentage, default 6,
+0 = off, saved by the same buttons as `deviceMin` and read back as
+`device.min`. The engine keeps master volume at or above it and turns mute off
+while it is set, whether the cap is On or Off; a cap below the minimum wins.
+It is stored as `VolMinLevel` in `ERAgaze.json`, and a file without the key
+behaves as 6, so every device has the floor once its hub update recompiles the
+engine. A POST without `deviceMin` leaves the floor alone; an engine whose reply
+has no `min` shows the field disabled with an update message. The Linux gate
+pins the page (`tests/device-volume.test.mjs`, `settings-ui`) and the engine
+source's contract; the CoreAudio behaviour runs only in the Windows regression,
+whose live speaker leg needs a default speaker (`-RequireSpeaker`).
+
 ## Settings navigation
 
 Settings now has a persistent section list: Eye gaze, Voice & sound, Apps &
